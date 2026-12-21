@@ -1,5 +1,7 @@
 package com.ktrpos.lite.ui.screens
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
@@ -35,6 +37,7 @@ import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.PointOfSale
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.SupportAgent
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -60,7 +63,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.BuildConfig
 import com.ktrpos.lite.AppConfig
+import com.ktrpos.lite.data.remote.AppUpdateState
 import com.ktrpos.lite.ui.components.ProStatusBadge
 import com.ktrpos.lite.ui.theme.Amber100
 import com.ktrpos.lite.ui.theme.Amber600
@@ -141,7 +146,9 @@ private val guideSteps = listOf(
 fun PanduanScreen(
     deviceId: String,
     isProActive: Boolean,
-    onOpenProDialog: () -> Unit
+    onOpenProDialog: () -> Unit,
+    appUpdateState: AppUpdateState = AppUpdateState.Idle,
+    onCheckForUpdate: () -> Unit = {}
 ) {
     val context = LocalContext.current
     var expandedStep by remember { mutableIntStateOf(1) }
@@ -253,6 +260,110 @@ fun PanduanScreen(
                         }
                     } else null
                 )
+            }
+
+            // App Update Checker Card
+            item {
+                Spacer(modifier = Modifier.height(4.dp))
+                Card(
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(12.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.SystemUpdate,
+                                    contentDescription = "Pembaruan aplikasi",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Pembaruan Aplikasi",
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                                )
+                                Text(
+                                    text = "Versi terpasang: ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+
+                        val updateStatusText = when (appUpdateState) {
+                            AppUpdateState.Idle -> null
+                            AppUpdateState.Checking -> "Memeriksa pembaruan..."
+                            is AppUpdateState.UpToDate ->
+                                "Aplikasi sudah menggunakan versi terbaru (${appUpdateState.currentVersionName})."
+                            is AppUpdateState.UpdateAvailable ->
+                                "Tersedia versi baru ${appUpdateState.info.latestVersionName}!"
+                            is AppUpdateState.Error -> appUpdateState.message
+                        }
+
+                        if (!updateStatusText.isNullOrBlank()) {
+                            Text(
+                                text = updateStatusText,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = when (appUpdateState) {
+                                    is AppUpdateState.Error -> MaterialTheme.colorScheme.error
+                                    is AppUpdateState.UpdateAvailable -> MaterialTheme.colorScheme.primary
+                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                            )
+                        }
+
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            OutlinedButton(
+                                onClick = onCheckForUpdate,
+                                enabled = appUpdateState !is AppUpdateState.Checking,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("panduan_check_update_button")
+                            ) {
+                                Text(
+                                    if (appUpdateState is AppUpdateState.Checking) {
+                                        "Memeriksa..."
+                                    } else {
+                                        "Cek Pembaruan"
+                                    }
+                                )
+                            }
+
+                            if (appUpdateState is AppUpdateState.UpdateAvailable) {
+                                Button(
+                                    onClick = {
+                                        runCatching {
+                                            context.startActivity(
+                                                Intent(Intent.ACTION_VIEW, Uri.parse(appUpdateState.info.apkUrl))
+                                            )
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text("Download v${appUpdateState.info.latestVersionName}")
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
             // Quick Admin Support Card

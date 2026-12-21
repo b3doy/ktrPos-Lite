@@ -13,6 +13,8 @@ import com.ktrpos.lite.data.local.TransactionItemEntity
 import com.ktrpos.lite.data.local.TransactionWithItems
 import com.ktrpos.lite.data.prefs.StorePreferences
 import com.ktrpos.lite.data.prefs.StoreProfile
+import com.ktrpos.lite.data.remote.AppUpdateChecker
+import com.ktrpos.lite.data.remote.AppUpdateState
 import com.ktrpos.lite.data.repository.KtrPosRepository
 import com.ktrpos.lite.util.CurrencyFormatter
 import com.ktrpos.lite.util.LicenseManager
@@ -93,6 +95,37 @@ class KtrPosViewModel(
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
+    private val appUpdateChecker = AppUpdateChecker()
+    private val _appUpdateState = MutableStateFlow<AppUpdateState>(AppUpdateState.Idle)
+    val appUpdateState: StateFlow<AppUpdateState> = _appUpdateState.asStateFlow()
+
+    private val _isUpdateDialogVisible = MutableStateFlow(false)
+    val isUpdateDialogVisible: StateFlow<Boolean> = _isUpdateDialogVisible.asStateFlow()
+
+    init {
+        checkForAppUpdate(manual = false)
+    }
+
+    fun checkForAppUpdate(manual: Boolean = true) {
+        if (_appUpdateState.value is AppUpdateState.Checking) return
+        viewModelScope.launch {
+            if (manual) {
+                _appUpdateState.value = AppUpdateState.Checking
+            }
+            val result = appUpdateChecker.checkForUpdate()
+            if (result is AppUpdateState.UpdateAvailable) {
+                _appUpdateState.value = result
+                _isUpdateDialogVisible.value = true
+            } else if (manual) {
+                _appUpdateState.value = result
+            }
+        }
+    }
+
+    fun dismissUpdateDialog() {
+        _isUpdateDialogVisible.value = false
+    }
 
     val filteredProducts: StateFlow<List<ProductWithIngredients>> =
         combine(products, _searchQuery) { list, query ->

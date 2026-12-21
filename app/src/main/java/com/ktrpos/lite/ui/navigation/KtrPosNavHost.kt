@@ -1,5 +1,7 @@
 package com.ktrpos.lite.ui.navigation
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,6 +16,8 @@ import androidx.compose.material.icons.rounded.Assessment
 import androidx.compose.material.icons.rounded.Help
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.PointOfSale
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -22,6 +26,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,6 +45,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.ktrpos.lite.data.remote.AppUpdateState
 import com.ktrpos.lite.ui.components.DeveloperKeygenDialog
 import com.ktrpos.lite.ui.components.ProLicenseDialog
 import com.ktrpos.lite.ui.screens.KasirScreen
@@ -103,6 +109,8 @@ fun KtrPosAppScaffold(viewModel: KtrPosViewModel) {
     val cartTotal by viewModel.cartTotal.collectAsStateWithLifecycle()
     val isSavingCheckout by viewModel.isSavingCheckout.collectAsStateWithLifecycle()
     val reportSummary by viewModel.reportSummary.collectAsStateWithLifecycle()
+    val appUpdateState by viewModel.appUpdateState.collectAsStateWithLifecycle()
+    val isUpdateDialogVisible by viewModel.isUpdateDialogVisible.collectAsStateWithLifecycle()
 
     var showProDialog by remember { mutableStateOf(false) }
     var proDialogReason by remember { mutableStateOf<String?>(null) }
@@ -248,7 +256,9 @@ fun KtrPosAppScaffold(viewModel: KtrPosViewModel) {
                         onOpenProDialog = {
                             proDialogReason = null
                             showProDialog = true
-                        }
+                        },
+                        appUpdateState = appUpdateState,
+                        onCheckForUpdate = { viewModel.checkForAppUpdate(manual = true) }
                     )
                 }
             }
@@ -269,6 +279,63 @@ fun KtrPosAppScaffold(viewModel: KtrPosViewModel) {
         DeveloperKeygenDialog(
             currentDeviceId = deviceId,
             onDismiss = { showDevKeygen = false }
+        )
+    }
+
+    val updateAvailable = appUpdateState as? AppUpdateState.UpdateAvailable
+    if (isUpdateDialogVisible && updateAvailable != null) {
+        val info = updateAvailable.info
+        val isMandatory = updateAvailable.isMandatory
+        AlertDialog(
+            onDismissRequest = {
+                if (!isMandatory) {
+                    viewModel.dismissUpdateDialog()
+                }
+            },
+            title = {
+                Text(
+                    text = if (isMandatory) {
+                        "Pembaruan Wajib (v${info.latestVersionName})"
+                    } else {
+                        "Pembaruan Tersedia (v${info.latestVersionName})"
+                    }
+                )
+            },
+            text = {
+                val changelogText = if (info.changelog.isNotEmpty()) {
+                    "\n\nYang baru:\n" + info.changelog.joinToString("\n") { "• $it" }
+                } else {
+                    ""
+                }
+                Text(
+                    text = "Versi terbaru KTRPOS Lite (v${info.latestVersionName}) sudah tersedia.$changelogText"
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        runCatching {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse(info.apkUrl))
+                            )
+                        }
+                        if (!isMandatory) {
+                            viewModel.dismissUpdateDialog()
+                        }
+                    }
+                ) {
+                    Text("Download Update")
+                }
+            },
+            dismissButton = if (!isMandatory) {
+                {
+                    TextButton(onClick = { viewModel.dismissUpdateDialog() }) {
+                        Text("Nanti Saja")
+                    }
+                }
+            } else {
+                null
+            }
         )
     }
 }
