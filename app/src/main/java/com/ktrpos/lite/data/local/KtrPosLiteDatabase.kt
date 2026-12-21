@@ -9,14 +9,16 @@ import androidx.room.RoomDatabase
     entities = [
         ProductEntity::class,
         IngredientEntity::class,
+        MasterIngredientEntity::class,
         TransactionEntity::class,
         TransactionItemEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class KtrPosLiteDatabase : RoomDatabase() {
     abstract fun productDao(): ProductDao
+    abstract fun masterIngredientDao(): MasterIngredientDao
     abstract fun transactionDao(): TransactionDao
 
     companion object {

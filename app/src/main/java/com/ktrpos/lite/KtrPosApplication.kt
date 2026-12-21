@@ -8,7 +8,11 @@ import com.ktrpos.lite.data.repository.KtrPosRepository
 class KtrPosApplication : Application() {
     val database: KtrPosLiteDatabase by lazy { KtrPosLiteDatabase.getInstance(this) }
     val repository: KtrPosRepository by lazy {
-        KtrPosRepository(database.productDao(), database.transactionDao())
+        KtrPosRepository(
+            productDao = database.productDao(),
+            masterIngredientDao = database.masterIngredientDao(),
+            transactionDao = database.transactionDao()
+        )
     }
     val storePreferences: StorePreferences by lazy { StorePreferences(this) }
 }

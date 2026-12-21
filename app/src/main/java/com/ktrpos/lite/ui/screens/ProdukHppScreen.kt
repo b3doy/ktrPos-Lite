@@ -51,6 +51,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ktrpos.lite.AppConfig
 import com.ktrpos.lite.data.local.IngredientEntity
+import com.ktrpos.lite.data.local.MasterIngredientEntity
 import com.ktrpos.lite.data.local.ProductEntity
 import com.ktrpos.lite.data.local.ProductWithIngredients
 import com.ktrpos.lite.ui.components.CompactKpiHeaderBadge
@@ -68,12 +69,14 @@ import kotlin.math.roundToInt
 @Composable
 fun ProdukHppScreen(
     products: List<ProductWithIngredients>,
+    masterIngredients: List<MasterIngredientEntity>,
     isProActive: Boolean,
     openAddFormPending: Boolean = false,
     onConsumeOpenAddForm: () -> Unit = {},
     onRequestAddProduct: (onAllowed: () -> Unit) -> Unit,
     onSaveProduct: (ProductEntity, List<IngredientEntity>, onSuccess: () -> Unit) -> Unit,
     onDeleteProduct: (ProductEntity) -> Unit,
+    onDeleteMasterIngredient: (MasterIngredientEntity) -> Unit,
     onAdjustStock: (Long, Int) -> Unit
 ) {
     var editingProduct by remember { mutableStateOf<ProductWithIngredients?>(null) }
@@ -181,6 +184,8 @@ fun ProdukHppScreen(
     if (showFormDialog) {
         ProdukHppFormDialog(
             initial = editingProduct,
+            masterIngredients = masterIngredients,
+            onDeleteMasterIngredient = onDeleteMasterIngredient,
             onDismiss = { showFormDialog = false },
             onSave = { product, ingredients ->
                 onSaveProduct(product, ingredients) {

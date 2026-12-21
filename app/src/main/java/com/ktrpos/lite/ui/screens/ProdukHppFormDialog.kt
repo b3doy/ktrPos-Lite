@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.LibraryBooks
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
@@ -67,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.ktrpos.lite.data.local.IngredientEntity
+import com.ktrpos.lite.data.local.MasterIngredientEntity
 import com.ktrpos.lite.data.local.ProductEntity
 import com.ktrpos.lite.data.local.ProductWithIngredients
 import com.ktrpos.lite.ui.theme.Emerald100
@@ -104,7 +106,7 @@ private class IngredientDraft(
         }
 }
 
-private val INGREDIENT_UNITS = listOf("gram", "ml", "pcs", "meter")
+private val INGREDIENT_UNITS = listOf("gram", "ml", "pcs", "meter", "menit", "jam")
 
 private enum class PricingInputMode(val label: String) {
     SLIDER("Slider Persentase (%)"),
@@ -125,9 +127,12 @@ internal fun calculateEffectiveMarginPercent(sellingPrice: Double, hppPerUnit: D
 @Composable
 fun ProdukHppFormDialog(
     initial: ProductWithIngredients?,
+    masterIngredients: List<MasterIngredientEntity>,
+    onDeleteMasterIngredient: (MasterIngredientEntity) -> Unit,
     onDismiss: () -> Unit,
     onSave: (ProductEntity, List<IngredientEntity>) -> Unit
 ) {
+    var showMasterPicker by remember { mutableStateOf(false) }
     val existingProduct = initial?.product
     var name by remember { mutableStateOf(existingProduct?.name.orEmpty()) }
     var currentStock by remember { mutableStateOf((existingProduct?.currentStock ?: 10).toString()) }
@@ -312,8 +317,37 @@ fun ProdukHppFormDialog(
                         }
                     }
 
-                    // Dynamic Ingredients Section
-                    FormSectionCard(title = "Bahan Baku per Batch") {
+                    // Dynamic Ingredients & Time-Based Costs Section
+                    FormSectionCard(title = "Bahan Baku & Ongkos Pengerjaan") {
+                        OutlinedButton(
+                            onClick = { showMasterPicker = true },
+                            enabled = masterIngredients.isNotEmpty(),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("open_master_ingredient_picker_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.LibraryBooks,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Pilih dari Master Tersimpan (${masterIngredients.size})",
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
+
+                        if (masterIngredients.isEmpty()) {
+                            Text(
+                                text = "Bahan & ongkos yang Anda simpan akan otomatis masuk ke daftar Master agar bisa dipakai ulang di produk lain.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
                         ingredients.forEachIndexed { index, draft ->
                             IngredientRowEditor(
                                 index = index + 1,
@@ -338,7 +372,7 @@ fun ProdukHppFormDialog(
                         ) {
                             Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Tambah Bahan Baku")
+                            Text("Tambah Baris Bahan / Ongkos")
                         }
                     }
 
@@ -850,6 +884,35 @@ fun ProdukHppFormDialog(
             }
         }
     }
+
+    if (showMasterPicker) {
+        MasterIngredientPickerDialog(
+            masterIngredients = masterIngredients,
+            onDismiss = { showMasterPicker = false },
+            onSelect = { selected ->
+                val newDraft = IngredientDraft(
+                    id = nextIngredientId++,
+                    name = selected.name,
+                    purchasePrice = selected.purchasePrice.roundToLong().toString(),
+                    packageQuantity = CurrencyFormatter.formatDecimalClean(selected.packageQuantity),
+                    unit = if (selected.unit in INGREDIENT_UNITS) selected.unit else "gram",
+                    usedQuantity = ""
+                )
+                // Replace single blank starter row instead of leaving an empty row above it
+                if (ingredients.size == 1 &&
+                    ingredients[0].name.isBlank() &&
+                    ingredients[0].purchasePrice.isBlank() &&
+                    ingredients[0].packageQuantity.isBlank() &&
+                    ingredients[0].usedQuantity.isBlank()
+                ) {
+                    ingredients[0] = newDraft
+                } else {
+                    ingredients.add(newDraft)
+                }
+            },
+            onDelete = onDeleteMasterIngredient
+        )
+    }
 }
 
 @Composable
@@ -894,7 +957,7 @@ private fun IngredientRowEditor(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Bahan #$index  •  ${CurrencyFormatter.formatRupiah(draft.costPerBatch)}",
+                text = "Komponen #$index  •  ${CurrencyFormatter.formatRupiah(draft.costPerBatch)}",
                 style = MaterialTheme.typography.labelLarge.copy(fontFamily = JetBrainsMono),
                 color = MaterialTheme.colorScheme.primary
             )
@@ -902,7 +965,7 @@ private fun IngredientRowEditor(
                 IconButton(onClick = onDelete) {
                     Icon(
                         imageVector = Icons.Rounded.DeleteOutline,
-                        contentDescription = "Hapus bahan",
+                        contentDescription = "Hapus komponen",
                         tint = MaterialTheme.colorScheme.error
                     )
                 }
@@ -912,8 +975,8 @@ private fun IngredientRowEditor(
         OutlinedTextField(
             value = draft.name,
             onValueChange = { draft.name = it },
-            label = { Text("Nama Bahan") },
-            placeholder = { Text("Misal: Susu UHT Full Cream") },
+            label = { Text("Nama Komponen") },
+            placeholder = { Text("Contoh: Gula Aren / Ongkos Jahit / Gas") },
             singleLine = true,
             shape = RoundedCornerShape(10.dp),
             modifier = Modifier.fillMaxWidth()
@@ -926,7 +989,8 @@ private fun IngredientRowEditor(
             OutlinedTextField(
                 value = draft.purchasePrice,
                 onValueChange = { draft.purchasePrice = it.filter { c -> c.isDigit() } },
-                label = { Text("Harga Beli (Rp)") },
+                label = { Text("Harga Beli / Tarif Dasar (Rp)") },
+                placeholder = { Text("Contoh: 25000") },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 shape = RoundedCornerShape(10.dp),
@@ -935,7 +999,8 @@ private fun IngredientRowEditor(
             OutlinedTextField(
                 value = draft.packageQuantity,
                 onValueChange = { draft.packageQuantity = it.filter { c -> c.isDigit() || c == '.' || c == ',' } },
-                label = { Text("Isi Kemasan") },
+                label = { Text("Isi Kemasan / Durasi Dasar") },
+                placeholder = { Text("Contoh: 1000 (gram) atau 1 (jam)") },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 shape = RoundedCornerShape(10.dp),
@@ -951,7 +1016,8 @@ private fun IngredientRowEditor(
             OutlinedTextField(
                 value = draft.usedQuantity,
                 onValueChange = { draft.usedQuantity = it.filter { c -> c.isDigit() || c == '.' || c == ',' } },
-                label = { Text("Takaran Pakai") },
+                label = { Text("Takaran / Lama Pakai per Batch") },
+                placeholder = { Text("Contoh: 50 (gram) atau 30 (menit)") },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 shape = RoundedCornerShape(10.dp),

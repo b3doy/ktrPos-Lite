@@ -88,12 +88,13 @@ private val guideSteps = listOf(
         icon = Icons.Rounded.Calculate,
         points = listOf(
             "Buka tab Produk lalu tekan tombol Tambah Produk. Isi Nama Produk, Stok Awal, dan Hasil Produksi per Batch (misal 1 kali masak menghasilkan 10 cup).",
-            "Isi bahan baku per baris: masukkan Harga Beli kemasan utuh (misal Rp 19.000 untuk 1 liter susu), Isi Kemasan (1000 ml), dan Takaran Pakai per batch (misal 1200 ml).",
-            "Tambahkan Biaya Kemasan per unit (cup/plastik/sedotan) dan Biaya Operasional per batch (gas, listrik, atau es batu). HPP Bersih per Unit akan dihitung otomatis.",
-            "Geser slider Target Margin Keuntungan (0%–200%) untuk mendapatkan Harga Jual Normal.",
+            "Di bagian Bahan Baku & Ongkos Pengerjaan, isi harga beli kemasan utuh / tarif dasar (misal Rp 19.000 untuk 1000 ml susu), lalu isi takaran pakai per batch.",
+            "Anda juga bisa memasukkan ongkos tenaga kerja, gas, atau listrik menggunakan satuan menit atau jam (contoh: Tarif Rp 15.000 per 1 jam × lama kerja 1,5 jam = Rp 22.500; atau Gas Rp 22.000 per 600 menit × 30 menit = Rp 1.100).",
+            "Semua bahan dan ongkos yang pernah disimpan otomatis masuk ke Master Tersimpan, sehingga saat membuat produk baru cukup tekan Pilih dari Master Tersimpan.",
+            "Tambahkan Biaya Kemasan per unit (cup/plastik/sedotan) dan Biaya Operasional tambahan per batch. Pilih mode Slider Persentase (%) atau Input Manual (Rp) lengkap dengan pembulatan kelipatan Rp 500.",
             "Gunakan slider Potongan Aplikasi Ojol (GoFood/ShopeeFood/GrabFood 0%–35%) untuk melihat Harga Jual Markup agar keuntungan bersih Anda tetap utuh meski dipotong komisi."
         ),
-        tipText = "Tips: Anda bisa menyalakan sakelar \"Gunakan harga markup di Kasir\" jika mayoritas pesanan berasal dari aplikasi ojol."
+        tipText = "Tips: Dengan memasukkan ongkos tenaga kerja, gas, dan listrik (satuan menit/jam), seluruh biaya produksi tercatat akurat sehingga harga jual benar-benar aman."
     ),
     GuideStep(
         number = 2,

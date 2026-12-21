@@ -97,6 +97,7 @@ fun KtrPosAppScaffold(viewModel: KtrPosViewModel) {
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val filteredProducts by viewModel.filteredProducts.collectAsStateWithLifecycle()
     val allProducts by viewModel.products.collectAsStateWithLifecycle()
+    val masterIngredients by viewModel.masterIngredients.collectAsStateWithLifecycle()
     val cartEntries by viewModel.cartEntries.collectAsStateWithLifecycle()
     val cartItemCount by viewModel.cartItemCount.collectAsStateWithLifecycle()
     val cartTotal by viewModel.cartTotal.collectAsStateWithLifecycle()
@@ -213,12 +214,14 @@ fun KtrPosAppScaffold(viewModel: KtrPosViewModel) {
                 composable(KtrPosDestination.PRODUK.route) {
                     ProdukHppScreen(
                         products = allProducts,
+                        masterIngredients = masterIngredients,
                         isProActive = isProActive,
                         openAddFormPending = pendingOpenAddForm,
                         onConsumeOpenAddForm = { pendingOpenAddForm = false },
                         onRequestAddProduct = viewModel::requestAddProduct,
                         onSaveProduct = viewModel::saveProduct,
                         onDeleteProduct = viewModel::deleteProduct,
+                        onDeleteMasterIngredient = viewModel::deleteMasterIngredient,
                         onAdjustStock = viewModel::adjustStock
                     )
                 }

@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.ktrpos.lite.AppConfig
 import com.ktrpos.lite.data.local.IngredientEntity
+import com.ktrpos.lite.data.local.MasterIngredientEntity
 import com.ktrpos.lite.data.local.ProductEntity
 import com.ktrpos.lite.data.local.ProductWithIngredients
 import com.ktrpos.lite.data.local.TransactionEntity
@@ -77,6 +78,14 @@ class KtrPosViewModel(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = 0
+        )
+
+    val masterIngredients: StateFlow<List<MasterIngredientEntity>> = repository.masterIngredients
+        .map { list -> list.sortedBy { it.name.lowercase() } }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
         )
 
     val storeProfile: StateFlow<StoreProfile> = storePreferences.storeProfile
@@ -329,6 +338,13 @@ class KtrPosViewModel(
             current.remove(product.id)
             _cartQuantities.value = current
             _events.emit(KtrPosEvent.ShowMessage("${product.name} dihapus"))
+        }
+    }
+
+    fun deleteMasterIngredient(item: MasterIngredientEntity) {
+        viewModelScope.launch {
+            repository.deleteMasterIngredient(item)
+            _events.emit(KtrPosEvent.ShowMessage("${item.name} dihapus dari Master"))
         }
     }
 

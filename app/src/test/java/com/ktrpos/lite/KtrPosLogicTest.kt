@@ -64,4 +64,24 @@ class KtrPosLogicTest {
         assertEquals(-20.0, com.ktrpos.lite.ui.screens.calculateEffectiveMarginPercent(8000.0, 10000.0), 0.01)
         assertEquals(0.0, com.ktrpos.lite.ui.screens.calculateEffectiveMarginPercent(10000.0, 0.0), 0.01)
     }
+
+    @Test
+    fun timeBasedIngredientCost_calculatesLaborAndGasAccurately() {
+        val tenagaKerja = IngredientEntity(
+            name = "Ongkos Jahit",
+            purchasePrice = 15000.0,
+            packageQuantity = 1.0,
+            unit = "jam",
+            usedQuantity = 1.5
+        )
+        val gasElpiji = IngredientEntity(
+            name = "Gas Elpiji",
+            purchasePrice = 22000.0,
+            packageQuantity = 600.0,
+            unit = "menit",
+            usedQuantity = 30.0
+        )
+        assertEquals(22500.0, tenagaKerja.costPerBatch, 0.01)
+        assertEquals(1100.0, gasElpiji.costPerBatch, 0.01)
+    }
 }
