@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">KTRPOS Lite</string>
+    <string name="nav_kasir">Kasir</string>
+    <string name="nav_produk">Produk</string>
+    <string name="nav_laporan">Laporan</string>
+    <string name="nav_panduan">Panduan</string>
+    <string name="app_version_text">v1.0.0</string>
+    <string name="default_store_name">Usaha Saya</string>
+    <string name="default_store_address"></string>
+</resources>

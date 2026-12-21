@@ -1,0 +1,6 @@
+{
+  "name": "KTRPOS Lite",
+  "description": "Aplikasi kasir offline, kalkulator HPP dinamis, nota WhatsApp, dan laporan laba bersih untuk UMKM mikro.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
