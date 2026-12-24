@@ -387,8 +387,17 @@ class KtrPosViewModel(
         }
     }
 
-    fun updateStoreProfile(name: String, address: String, whatsapp: String) {
+    fun updateStoreProfile(
+        name: String,
+        address: String,
+        whatsapp: String,
+        webSyncEnabled: Boolean? = null,
+        webStoreSlug: String? = null
+    ) {
         storePreferences.updateStoreProfile(name, address, whatsapp)
+        if (webSyncEnabled != null && webStoreSlug != null) {
+            storePreferences.updateWebSync(webSyncEnabled, webStoreSlug)
+        }
         _events.tryEmit(KtrPosEvent.ShowMessage("Profil toko disimpan"))
     }
 

@@ -10,12 +10,20 @@ import com.ktrpos.lite.data.local.TransactionDao
 import com.ktrpos.lite.data.local.TransactionEntity
 import com.ktrpos.lite.data.local.TransactionItemEntity
 import com.ktrpos.lite.data.local.TransactionWithItems
+import com.ktrpos.lite.data.prefs.StorePreferences
+import com.ktrpos.lite.data.remote.SupabaseSync
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
 
 class KtrPosRepository(
     private val productDao: ProductDao,
     private val masterIngredientDao: MasterIngredientDao,
-    private val transactionDao: TransactionDao
+    private val transactionDao: TransactionDao,
+    private val storePreferences: StorePreferences,
+    private val syncScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 ) {
     val productsWithIngredients: Flow<List<ProductWithIngredients>> =
         productDao.observeProductsWithIngredients()
@@ -54,6 +62,20 @@ class KtrPosRepository(
         if (masterItems.isNotEmpty()) {
             masterIngredientDao.upsertAllByName(masterItems)
         }
+        if (storePreferences.isWebSyncActive()) {
+            val storeSlug = storePreferences.getWebStoreSlug()
+            syncScope.launch {
+                runCatching {
+                    SupabaseSync.upsertProduct(
+                        storeSlug = storeSlug,
+                        posProductId = productId,
+                        name = product.name,
+                        price = product.sellingPrice,
+                        stock = product.currentStock
+                    )
+                }
+            }
+        }
         return productId
     }
 
@@ -62,10 +84,44 @@ class KtrPosRepository(
 
     suspend fun deleteProduct(product: ProductEntity) = productDao.deleteProduct(product)
 
-    suspend fun adjustStock(productId: Long, delta: Int) = productDao.adjustStock(productId, delta)
+    suspend fun adjustStock(productId: Long, delta: Int) {
+        productDao.adjustStock(productId, delta)
+        if (storePreferences.isWebSyncActive()) {
+            val storeSlug = storePreferences.getWebStoreSlug()
+            syncScope.launch {
+                runCatching {
+                    val updatedProduct = productDao.getProductById(productId) ?: return@runCatching
+                    SupabaseSync.updateStock(
+                        storeSlug = storeSlug,
+                        posProductId = productId,
+                        newStock = updatedProduct.currentStock
+                    )
+                }
+            }
+        }
+    }
 
     suspend fun checkoutSale(
         transaction: TransactionEntity,
         items: List<TransactionItemEntity>
-    ): Long = transactionDao.recordSaleAndDecrementStock(transaction, items, productDao)
+    ): Long {
+        val txId = transactionDao.recordSaleAndDecrementStock(transaction, items, productDao)
+        if (storePreferences.isWebSyncActive()) {
+            val storeSlug = storePreferences.getWebStoreSlug()
+            val productIds = items.map { it.productId }.distinct()
+            syncScope.launch {
+                productIds.forEach { productId ->
+                    runCatching {
+                        val updatedProduct = productDao.getProductById(productId) ?: return@runCatching
+                        SupabaseSync.updateStock(
+                            storeSlug = storeSlug,
+                            posProductId = productId,
+                            newStock = updatedProduct.currentStock
+                        )
+                    }
+                }
+            }
+        }
+        return txId
+    }
 }

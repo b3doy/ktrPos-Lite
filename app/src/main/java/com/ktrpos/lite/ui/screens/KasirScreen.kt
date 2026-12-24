@@ -112,7 +112,13 @@ fun KasirScreen(
     onCompleteCheckout: (paymentMethod: String, cashReceived: Double) -> Unit,
     onOpenProDialog: () -> Unit,
     onNavigateToAddFirstProduct: () -> Unit,
-    onUpdateStoreProfile: (name: String, address: String, whatsapp: String) -> Unit
+    onUpdateStoreProfile: (
+        name: String,
+        address: String,
+        whatsapp: String,
+        webSyncEnabled: Boolean,
+        webStoreSlug: String
+    ) -> Unit
 ) {
     var showCartSheet by remember { mutableStateOf(false) }
     var showEditStoreDialog by remember { mutableStateOf(false) }

@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,8 +23,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.OpenInBrowser
 import androidx.compose.material.icons.rounded.Phone
@@ -42,6 +45,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -578,7 +582,13 @@ private fun SummaryLine(
 fun EditStoreProfileDialog(
     storeProfile: StoreProfile,
     onDismiss: () -> Unit,
-    onSave: (name: String, address: String, whatsapp: String) -> Unit
+    onSave: (
+        name: String,
+        address: String,
+        whatsapp: String,
+        webSyncEnabled: Boolean,
+        webStoreSlug: String
+    ) -> Unit
 ) {
     var nameInput by remember(storeProfile.storeName) {
         mutableStateOf(
@@ -587,6 +597,8 @@ fun EditStoreProfileDialog(
     }
     var addressInput by remember(storeProfile.storeAddress) { mutableStateOf(storeProfile.storeAddress) }
     var whatsappInput by remember(storeProfile.storeWhatsapp) { mutableStateOf(storeProfile.storeWhatsapp) }
+    var webSyncEnabled by remember(storeProfile.webSyncEnabled) { mutableStateOf(storeProfile.webSyncEnabled) }
+    var webStoreSlug by remember(storeProfile.webStoreSlug) { mutableStateOf(storeProfile.webStoreSlug) }
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
@@ -677,11 +689,78 @@ fun EditStoreProfileDialog(
                         .testTag("dialog_store_whatsapp_input")
                 )
 
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.CloudSync,
+                            contentDescription = null,
+                            tint = if (webSyncEnabled) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Column {
+                            Text(
+                                text = "Sinkronisasi Toko Online",
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontWeight = FontWeight.SemiBold
+                                ),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "Opsional • default nonaktif (offline)",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Switch(
+                        checked = webSyncEnabled,
+                        onCheckedChange = { webSyncEnabled = it },
+                        modifier = Modifier.testTag("dialog_web_sync_switch")
+                    )
+                }
+
+                AnimatedVisibility(visible = webSyncEnabled) {
+                    OutlinedTextField(
+                        value = webStoreSlug,
+                        onValueChange = { webStoreSlug = it.trimStart().lowercase() },
+                        label = { Text("Kode Toko (Slug)") },
+                        placeholder = { Text("contoh: arya-crochet") },
+                        leadingIcon = { Icon(Icons.Rounded.Link, contentDescription = null) },
+                        supportingText = if (webStoreSlug.isBlank()) {
+                            { Text("Isi kode toko agar produk & stok tersinkron") }
+                        } else {
+                            null
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("dialog_web_store_slug_input")
+                    )
+                }
+
                 Spacer(modifier = Modifier.height(2.dp))
 
                 Button(
                     onClick = {
-                        onSave(nameInput, addressInput, whatsappInput)
+                        onSave(nameInput, addressInput, whatsappInput, webSyncEnabled, webStoreSlug)
                         onDismiss()
                     },
                     shape = RoundedCornerShape(14.dp),

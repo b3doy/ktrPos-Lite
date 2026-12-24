@@ -215,7 +215,15 @@ fun KtrPosAppScaffold(viewModel: KtrPosViewModel) {
                                 restoreState = true
                             }
                         },
-                        onUpdateStoreProfile = viewModel::updateStoreProfile
+                        onUpdateStoreProfile = { name, address, whatsapp, webSyncEnabled, webStoreSlug ->
+                            viewModel.updateStoreProfile(
+                                name = name,
+                                address = address,
+                                whatsapp = whatsapp,
+                                webSyncEnabled = webSyncEnabled,
+                                webStoreSlug = webStoreSlug
+                            )
+                        }
                     )
                 }
 
@@ -240,7 +248,9 @@ fun KtrPosAppScaffold(viewModel: KtrPosViewModel) {
                         isProActive = isProActive,
                         reportSummary = reportSummary,
                         onSelectPeriod = viewModel::setReportPeriod,
-                        onSaveStoreProfile = viewModel::updateStoreProfile,
+                        onSaveStoreProfile = { name, address, whatsapp ->
+                            viewModel.updateStoreProfile(name, address, whatsapp)
+                        },
                         onOpenProDialog = {
                             proDialogReason = null
                             showProDialog = true
