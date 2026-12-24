@@ -10,7 +10,9 @@ import kotlinx.coroutines.flow.asStateFlow
 data class StoreProfile(
     val storeName: String = AppConfig.DEFAULT_STORE_NAME,
     val storeAddress: String = AppConfig.DEFAULT_STORE_ADDRESS,
-    val storeWhatsapp: String = AppConfig.DEFAULT_STORE_WHATSAPP
+    val storeWhatsapp: String = AppConfig.DEFAULT_STORE_WHATSAPP,
+    val webSyncEnabled: Boolean = false,
+    val webStoreSlug: String = ""
 )
 
 class StorePreferences(context: Context) {
@@ -43,7 +45,9 @@ class StorePreferences(context: Context) {
         return StoreProfile(
             storeName = cleanedName,
             storeAddress = cleanedAddress,
-            storeWhatsapp = rawWhatsapp
+            storeWhatsapp = rawWhatsapp,
+            webSyncEnabled = prefs.getBoolean(KEY_WEB_SYNC_ENABLED, false),
+            webStoreSlug = getWebStoreSlug()
         )
     }
 
@@ -56,12 +60,31 @@ class StorePreferences(context: Context) {
             .putString(KEY_STORE_ADDRESS, cleanAddress)
             .putString(KEY_STORE_WHATSAPP, cleanWhatsapp)
             .apply()
-        _storeProfile.value = StoreProfile(
+        _storeProfile.value = _storeProfile.value.copy(
             storeName = cleanName,
             storeAddress = cleanAddress,
             storeWhatsapp = cleanWhatsapp
         )
     }
+
+    fun updateWebSync(enabled: Boolean, slug: String) {
+        val cleanSlug = slug.trim().lowercase()
+        prefs.edit()
+            .putBoolean(KEY_WEB_SYNC_ENABLED, enabled)
+            .putString(KEY_WEB_STORE_SLUG, cleanSlug)
+            .apply()
+        _storeProfile.value = _storeProfile.value.copy(
+            webSyncEnabled = enabled,
+            webStoreSlug = cleanSlug
+        )
+    }
+
+    fun isWebSyncActive(): Boolean =
+        prefs.getBoolean(KEY_WEB_SYNC_ENABLED, false) &&
+            getWebStoreSlug().isNotBlank()
+
+    fun getWebStoreSlug(): String =
+        prefs.getString(KEY_WEB_STORE_SLUG, "").orEmpty().trim().lowercase()
 
     fun setProActive(active: Boolean, licenseKey: String = "") {
         prefs.edit()
@@ -80,5 +103,7 @@ class StorePreferences(context: Context) {
         private const val KEY_STORE_WHATSAPP = "store_whatsapp"
         private const val KEY_IS_PRO = "is_pro_active"
         private const val KEY_LICENSE_CODE = "license_code"
+        private const val KEY_WEB_SYNC_ENABLED = "web_sync_enabled"
+        private const val KEY_WEB_STORE_SLUG = "web_store_slug"
     }
 }
