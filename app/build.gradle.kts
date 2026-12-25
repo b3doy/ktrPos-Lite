@@ -19,6 +19,9 @@ android {
     versionCode = 3
     versionName = "1.2.0"
 
+    val supabaseAnonKey = System.getenv("SUPABASE_ANON_KEY") ?: ""
+    buildConfigField("String", "SUPABASE_ANON_KEY", "\"$supabaseAnonKey\"")
+
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
